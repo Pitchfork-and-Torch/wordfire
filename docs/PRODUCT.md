@@ -2,7 +2,7 @@
 
 **Codename:** **Ember Circle**  
 **Live:** https://wordfire.jonbailey.xyz/  
-**Source:** `~/wordfire` (TanStack Start + WebRTC mesh)
+**Source:** this repository (TanStack Start + WebRTC mesh)
 
 ## Elevator pitch
 

@@ -4,6 +4,9 @@ import { PlayScreen } from "@/components/screens/play";
 export const Route = createFileRoute("/play")({
   component: PlayScreen,
   head: () => ({
-    meta: [{ title: "Campfire · Wordfire" }],
+    meta: [
+      { title: "Campfire · Wordfire" },
+      { name: "robots", content: "noindex" },
+    ],
   }),
 });

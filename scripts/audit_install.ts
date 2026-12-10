@@ -42,7 +42,7 @@ check("share-step", hint.includes("Add to Home Screen"));
 check("chromium-still-prompts", hint.includes("deferred.prompt()"));
 
 const version = readFileSync(join(root, "src", "lib", "version.ts"), "utf8");
-check("app-version", version.includes('APP_VERSION = "2.3.0"'));
+check("app-version", version.includes('APP_VERSION = "2.3.2"'));
 
 if (failed) {
   console.log(`FAIL ${failed}`);

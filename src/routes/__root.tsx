@@ -78,7 +78,6 @@ export const Route = createRootRoute({
       },
     ],
     links: [
-      { rel: "canonical", href: `${SITE_URL}/` },
       { rel: "alternate", type: "text/plain", href: `${SITE_URL}/llms.txt`, title: "llms.txt" },
       { rel: "stylesheet", href: appCss },
       {

@@ -2,8 +2,9 @@
 
 ## Automated
 
+From the project root:
+
 ```bash
-cd ~/wordfire
 npm run audit
 npm run typecheck
 npm run build

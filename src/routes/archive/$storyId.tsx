@@ -4,7 +4,10 @@ import { ArchiveDetailScreen } from "@/components/screens/archive";
 export const Route = createFileRoute("/archive/$storyId")({
   component: ArchiveStoryPage,
   head: () => ({
-    meta: [{ title: "Story · Wordfire" }],
+    meta: [
+      { title: "Story · Wordfire" },
+      { name: "robots", content: "noindex" },
+    ],
   }),
 });
 

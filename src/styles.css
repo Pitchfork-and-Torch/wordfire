@@ -8,7 +8,7 @@
   --color-bg-muted: #2a2320;
   --color-fg: #f5f0eb;
   --color-fg-muted: #a89f96;
-  --color-fg-subtle: #6f675f;
+  --color-fg-subtle: #878078;
   --color-border: #2e2824;
   --color-border-strong: #3f3732;
   --color-ember: #e07840;
@@ -41,7 +41,7 @@ html[data-theme="forest"] {
   --color-bg-muted: #26332c;
   --color-fg: #e8f0e6;
   --color-fg-muted: #9aafa0;
-  --color-fg-subtle: #6a7f70;
+  --color-fg-subtle: #7b8d7f;
   --color-border: #243028;
   --color-border-strong: #35483c;
   --color-ember: #8aaa60;
@@ -57,7 +57,7 @@ html[data-theme="cabin"] {
   --color-bg-muted: #3a2e22;
   --color-fg: #f8f0e4;
   --color-fg-muted: #b8a890;
-  --color-fg-subtle: #7a6c58;
+  --color-fg-subtle: #918573;
   --color-border: #32281e;
   --color-border-strong: #4a3c2c;
   --color-ember: #d07840;
@@ -73,7 +73,7 @@ html[data-theme="space"] {
   --color-bg-muted: #222838;
   --color-fg: #e8ecf8;
   --color-fg-muted: #9aa4c0;
-  --color-fg-subtle: #6a7490;
+  --color-fg-subtle: #79829a;
   --color-border: #1e2438;
   --color-border-strong: #303850;
   --color-ember: #7090d8;
@@ -89,13 +89,22 @@ html[data-theme="minimal"] {
   --color-bg-muted: #2a2a2e;
   --color-fg: #f0f0f2;
   --color-fg-muted: #a0a0a8;
-  --color-fg-subtle: #6e6e76;
+  --color-fg-subtle: #838388;
   --color-border: #28282c;
   --color-border-strong: #3a3a40;
   --color-ember: #d0d0d4;
   --color-ember-soft: #a8a8b0;
   --color-ember-glow: #ececf0;
   --color-ember-fg: #121214;
+}
+
+/* Unlayered so Higher contrast wins over every theme palette. */
+html.contrast-high {
+  --color-fg: #fffaf5;
+  --color-fg-muted: #d4cbc2;
+  --color-fg-subtle: #d4cbc2;
+  --color-border: color-mix(in oklab, #fffaf5 22%, transparent);
+  --color-border-strong: color-mix(in oklab, #fffaf5 35%, transparent);
 }
 
 @layer base {
@@ -109,13 +118,6 @@ html[data-theme="minimal"] {
 
   html.text-large {
     font-size: 112.5%;
-  }
-
-  html.contrast-high {
-    --color-fg: #fffaf5;
-    --color-fg-muted: #d4cbc2;
-    --color-border: color-mix(in oklab, var(--color-fg) 22%, transparent);
-    --color-border-strong: color-mix(in oklab, var(--color-fg) 35%, transparent);
   }
 
   body {
