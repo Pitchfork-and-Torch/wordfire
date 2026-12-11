@@ -8,7 +8,7 @@
 ## One-liner
 Friends add one word (or an optional short phrase) to a shared story. Local pass-and-play on one device, or a remote circle over WebRTC data channels.
 
-Version: 2.3.1
+Version: 2.3.2
 
 ## Modes
 - Pass-and-play on one device (offline-capable PWA). On iPhone or iPad, install from Share, then Add to Home Screen.

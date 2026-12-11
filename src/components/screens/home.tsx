@@ -49,7 +49,7 @@ export function HomeScreen() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-3" role="navigation" aria-label="Main">
+        <nav className="flex flex-col gap-3" aria-label="Main">
           {hasResume ? (
             <Button size="lg" className="h-13 w-full text-base" asChild>
               <Link to="/play">
@@ -90,7 +90,7 @@ export function HomeScreen() {
               How it works
             </Link>
           </Button>
-        </div>
+        </nav>
 
         {players.length > 0 ? (
           <p className="mt-8 text-center text-sm text-fg-subtle">

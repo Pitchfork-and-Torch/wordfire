@@ -16,7 +16,10 @@ export const Route = createFileRoute("/room/$code")({
   }),
   component: RoomPage,
   head: ({ params }) => ({
-    meta: [{ title: `${params.code} · Wordfire` }],
+    meta: [
+      { title: `${params.code} · Wordfire` },
+      { name: "robots", content: "noindex" },
+    ],
   }),
 });
 

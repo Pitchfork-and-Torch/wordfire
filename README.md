@@ -1,17 +1,17 @@
-# Wordfire · Ember Circle (2.3.1)
+# Wordfire · Ember Circle (2.3.2)
 
 **Peer-to-peer campfire storytelling. One word at a time.** Grammar is implied - the story belongs to everyone in the circle.
 
 Local pass-and-play on one device, or a remote circle over WebRTC data channels.
 
 [![Live](https://img.shields.io/badge/live-wordfire.jonbailey.xyz-111111)](https://wordfire.jonbailey.xyz/)
-[![Version](https://img.shields.io/badge/version-2.3.1-1a1a1a)](https://github.com/Pitchfork-and-Torch/wordfire/releases/latest)
+[![Version](https://img.shields.io/badge/version-2.3.2-1a1a1a)](https://github.com/Pitchfork-and-Torch/wordfire/releases/latest)
 
 
 **Live:** https://wordfire.jonbailey.xyz/  
 **Codename:** Ember Circle
 
-![Wordfire 2.3.1 Ember Circle. One word at a time, local or a WebRTC circle.](docs/infographic.png)  
+![Wordfire 2.3.2 Ember Circle. One word at a time, local or a WebRTC circle.](docs/infographic.png) 
 **Docs:** [Product](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Testing](docs/TESTING.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Stack
@@ -23,6 +23,17 @@ Local pass-and-play on one device, or a remote circle over WebRTC data channels.
 - **Web Audio** procedural ambient (optional)
 - **PWA** offline shell for local mode
 - Deploy: **Cloudflare Pages** (`NITRO_PRESET=cloudflare_pages`, project `wordfire-jonbailey`)
+
+## Install
+
+From the project root:
+
+```bash
+npm install
+npm run dev
+```
+
+The dev server listens on port 8080. Build, typecheck, and preview commands are below.
 
 ## Scripts
 

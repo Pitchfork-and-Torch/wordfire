@@ -9,6 +9,6 @@
 7. **Export pack**  -  EPUB / printable PDF of archive favorites.  
 8. **Mobile install polish** - **shipped 2.3** (iOS Share, then Add to Home Screen, when the browser install prompt is absent; offline shell `wordfire-shell-v2` also precaches the apple touch icon).  
 9. **Spectator polish**  -  mid-join "join next story" queue + hand raise.  
-10. **Internationalization**  -  when i18n hold lifts fleet-wide.  
+10. **Internationalization**  -  more languages, when the product is ready for them.
 
 Non-goals: ads, mandatory accounts, central story mining, competitive ELO.
