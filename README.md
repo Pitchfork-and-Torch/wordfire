@@ -12,7 +12,7 @@ Local pass-and-play on one device, or a remote circle over WebRTC data channels.
 **Codename:** Ember Circle
 
 ![Wordfire 2.3.2 Ember Circle. One word at a time, local or a WebRTC circle.](docs/infographic.png) 
-**Docs:** [Product](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Testing](docs/TESTING.md) · [Roadmap](docs/ROADMAP.md)
+**Docs:** [Product](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Testing](docs/TESTING.md) · [Roadmap](docs/ROADMAP.md) · [Link preview](docs/link-preview.md)
 
 ## Stack
 
