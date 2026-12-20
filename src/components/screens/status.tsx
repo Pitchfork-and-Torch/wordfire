@@ -70,9 +70,7 @@ export function NotFoundScreen() {
         </>
       }
     >
-      <p>
-        There is no page at this address. The link may be mistyped, or the page may have moved.
-      </p>
+      <p>There is no page at this address. The link may be mistyped, or the page may have moved.</p>
     </StatusScreen>
   );
 }
