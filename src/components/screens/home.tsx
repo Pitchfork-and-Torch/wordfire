@@ -31,7 +31,7 @@ export function HomeScreen() {
           <CampfireScene
             theme={theme}
             reducedMotion={reducedMotion}
-            className="scene-fade max-h-56 min-h-0 w-full flex-1 sm:h-52 sm:flex-none short:h-24"
+            className="scene-fade max-h-56 min-h-28 w-full flex-1 sm:h-52 sm:flex-none short:h-24"
           />
           <p className="mb-3 mt-2 text-balance text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-ember-glow/90 sm:text-xs sm:tracking-[0.22em] short:tracking-[0.14em]">
             <span className="whitespace-nowrap">Ember Circle ·</span>{" "}
