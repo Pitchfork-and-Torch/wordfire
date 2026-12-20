@@ -203,7 +203,20 @@ export function useOnlineCampfire(opts: {
         setState((s) => {
           const bootstrap =
             !s.hostId && Boolean(msg.state.hostId) && from === msg.state.hostId;
-          if (!isAuthoritativeSender(from, s.hostId, s.turnPlayerId) && !bootstrap) {
+          // Someone who arrives (or reloads) after the story began is still alone in an
+          // empty lobby of their own, so nobody looks authoritative to them yet. Let them
+          // take the running story from whoever offers it, or they would never see it.
+          const lateArrival =
+            !isCreator &&
+            s.phase === "lobby" &&
+            s.seq === 0 &&
+            s.words.length === 0 &&
+            msg.state.phase !== "lobby";
+          if (
+            !isAuthoritativeSender(from, s.hostId, s.turnPlayerId) &&
+            !bootstrap &&
+            !lateArrival
+          ) {
             return s;
           }
           if (

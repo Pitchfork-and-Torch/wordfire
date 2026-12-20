@@ -225,6 +225,55 @@ const helloLive = applyHelloMessage(
 );
 check("hello from live peer seats them", helloLive.players.some((p) => p.id === "p-stay"));
 
+// Someone who joins or reloads after the fire is lit watches; they do not take a seat.
+const latecomer: OnlinePlayer = { id: "p-late", name: "Lu", colorIndex: 0, role: "player" };
+const helloMidStory = applyHelloMessage(
+  {
+    ...initialOnlineState("p-host", host),
+    phase: "playing",
+    players: [host, stay],
+    turnIndex: 0,
+    turnPlayerId: "p-host",
+  },
+  { t: "hello", player: latecomer, wantsHost: false },
+  {
+    selfId: "p-host",
+    selfName: "Ash",
+    remotePeers: [
+      { id: "p-stay", name: "Cy" },
+      { id: "p-late", name: "Lu" },
+    ],
+    isCreator: true,
+  },
+);
+check(
+  "hello mid-story joins as a spectator",
+  helloMidStory.players.find((p) => p.id === "p-late")?.role === "spectator",
+  JSON.stringify(helloMidStory.players),
+);
+check("hello mid-story leaves the turn alone", helloMidStory.turnPlayerId === "p-host");
+const helloSpectatorAgain = applyHelloMessage(
+  helloMidStory,
+  { t: "hello", player: latecomer, wantsHost: false },
+  {
+    selfId: "p-host",
+    selfName: "Ash",
+    remotePeers: [
+      { id: "p-stay", name: "Cy" },
+      { id: "p-late", name: "Lu" },
+    ],
+    isCreator: true,
+  },
+);
+check(
+  "a spectator cannot claim a seat mid-story",
+  helloSpectatorAgain.players.find((p) => p.id === "p-late")?.role === "spectator",
+);
+check(
+  "seated players keep their seats mid-story",
+  helloSpectatorAgain.players.filter((p) => (p.role ?? "player") === "player").length === 2,
+);
+
 const startGhost = applyStartMessage(
   {
     ...initialOnlineState("p-host", host),
