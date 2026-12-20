@@ -211,15 +211,7 @@ export function OnlineRoomScreen({
       data-immersive
     >
       <h1 className="sr-only">Room {code}</h1>
-      <CampfireScene
-        theme={theme}
-        pulse={firePulse}
-        reducedMotion={reducedMotion}
-        compact
-        className="scene-fade absolute inset-x-0 top-10 h-32 opacity-70"
-      />
-
-      <header className="relative z-10 mb-3 flex shrink-0 items-center justify-between gap-2">
+      <header className="relative z-10 flex shrink-0 items-center justify-between gap-2 short:mb-3">
         <Button variant="ghost" size="icon" asChild aria-label="Leave room">
           <Link to="/remote">
             <ArrowLeft className="size-5" />
@@ -254,6 +246,17 @@ export function OnlineRoomScreen({
         </div>
         <SoundToggle />
       </header>
+
+      {/* The fire gets its own strip so it never hides behind the room code or a card. */}
+      <div className="relative h-16 shrink-0 short:hidden" aria-hidden>
+        <CampfireScene
+          theme={theme}
+          pulse={firePulse}
+          reducedMotion={reducedMotion}
+          compact
+          className="scene-fade absolute inset-x-0 -top-3 h-32"
+        />
+      </div>
 
       {camp.connectionIssues.length > 0 ? (
         <div
