@@ -9,6 +9,8 @@ import { RouteAnnouncer } from "@/components/route-announcer";
 import { ErrorScreen, NotFoundScreen } from "@/components/screens/status";
 import { APP_VERSION } from "@/lib/version";
 import { Toaster } from "sonner";
+import displayFont from "@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url";
+import bodyFont from "@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url";
 import appCss from "../styles.css?url";
 
 const SITE_URL = "https://wordfire.jonbailey.xyz";
@@ -86,11 +88,10 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "alternate", type: "text/plain", href: `${SITE_URL}/llms.txt`, title: "llms.txt" },
+      // The two fonts every screen uses, fetched alongside the stylesheet instead of after it.
+      { rel: "preload", href: displayFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      { rel: "preload", href: bodyFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;500;600&display=swap",
-      },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", href: "/icons/icon-192.png", type: "image/png" },
       { rel: "apple-touch-icon", href: `/apple-touch-icon.png?v=${APP_VERSION}`, sizes: "180x180" },
