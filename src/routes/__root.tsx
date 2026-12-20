@@ -1,9 +1,12 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { AccessibilityShell } from "@/components/accessibility-shell";
 import { AtmosphereShell } from "@/components/atmosphere/atmosphere-shell";
 import { InstallHint } from "@/components/pwa/install-hint";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
+import { RouteAnnouncer } from "@/components/route-announcer";
+import { ErrorScreen, NotFoundScreen } from "@/components/screens/status";
 import { APP_VERSION } from "@/lib/version";
 import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
@@ -14,9 +17,13 @@ const META_DESCRIPTION =
   "Peer-to-peer campfire storytelling. One word at a time. Pass-and-play on one device, or a remote WebRTC circle.";
 
 export const Route = createRootRoute({
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { charSet: "utf-8" },
+      // An unknown address keeps the site metadata but gets its own title and stays out of search.
+      ...(match._notFound
+        ? [{ title: "Page not found · Wordfire" }, { name: "robots", content: "noindex" }]
+        : []),
       {
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover",
@@ -25,7 +32,7 @@ export const Route = createRootRoute({
         name: "description",
         content: META_DESCRIPTION,
       },
-      { title: "Wordfire - Campfire storytelling" },
+      ...(match._notFound ? [] : [{ title: "Wordfire - Campfire storytelling" }]),
       { name: "theme-color", content: "#0c0a09" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -90,10 +97,12 @@ export const Route = createRootRoute({
       { rel: "apple-touch-icon", href: `/icons/icon-512.png?v=${APP_VERSION}`, sizes: "512x512" },
     ],
   }),
-  component: RootDocument,
+  shellComponent: RootDocument,
+  notFoundComponent: NotFoundScreen,
+  errorComponent: ErrorScreen,
 });
 
-function RootDocument() {
+function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme="night" suppressHydrationWarning>
       <head>
@@ -103,12 +112,19 @@ function RootDocument() {
         <a className="skip" href="#main">
           Skip to content
         </a>
+        <noscript>
+          <p className="noscript-note">
+            Wordfire needs JavaScript to run. Turn it on in your browser settings, then reload this
+            page.
+          </p>
+        </noscript>
         <AuthProvider>
           <AccessibilityShell>
             <AtmosphereShell>
               <main id="main" tabIndex={-1}>
-                <Outlet />
+                {children}
               </main>
+              <RouteAnnouncer />
               <InstallHint />
               <RegisterServiceWorker />
             </AtmosphereShell>
@@ -121,7 +137,12 @@ function RootDocument() {
             }}
           />
         </AuthProvider>
-        <script defer src="https://hits.jonbailey.xyz/c.js" data-site="wordfire"></script>
+        <script
+          defer
+          src="https://hits.jonbailey.xyz/c.js"
+          data-site="wordfire"
+          data-place="body"
+        ></script>
         <Scripts />
       </body>
     </html>
