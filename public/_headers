@@ -1,6 +1,6 @@
-/*
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
+# Security headers (content policy, HSTS, nosniff and the rest) are set once in
+# vite.config.ts. The build adds them to this file for static files and applies
+# them to rendered pages, so they are not repeated here.
 
 /og.jpg
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
@@ -27,3 +27,19 @@
 /VERSION
   Cache-Control: public, max-age=300, must-revalidate
   Content-Type: text/plain; charset=utf-8
+
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: public, max-age=3600
+  Content-Type: application/manifest+json; charset=utf-8
+
+/favicon.ico
+  Cache-Control: public, max-age=86400
+
+/favicon.svg
+  Cache-Control: public, max-age=86400
+
+/icons/*
+  Cache-Control: public, max-age=86400
