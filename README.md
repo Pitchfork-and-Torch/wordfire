@@ -41,6 +41,9 @@ The dev server listens on port 8080. Build, typecheck, and preview commands are 
 npm run dev
 npm run build
 npm run typecheck
+npm run lint
+npm run audit          # game rules, remote rooms, install and saved-data checks
+npm run check:browser  # headless walk of every screen; needs the dev server running
 npm run preview
 ```
 

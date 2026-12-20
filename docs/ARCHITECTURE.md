@@ -119,4 +119,7 @@ seedPrompt?, reactions[{wordId,emoji,by}], thinkingByPeerId
 
 - Client assets: CF Pages.  
 - Edge: `/api/rtc`, optional `/api/spark`.  
-- PWA: `manifest.webmanifest` + `sw.js` for offline shell of local mode.
+- PWA: `manifest.webmanifest` + `sw.js` for offline shell of local mode. The worker saves the local-play pages and every file they need up front, never answers `/api/*` from a saved copy, and is only registered on the published site.
+- Fonts (Fraunces, Source Sans 3) are bundled with the app; no third-party font request.
+- Security headers: one list in `src/lib/security-headers.ts`. `src/start.ts` adds it to rendered pages and API responses in production; the build writes it into `dist/_headers` for static files. `public/_headers` only carries cache rules.
+- Saved data: `src/lib/game/persisted.ts` cleans whatever is in `localStorage` before the store uses it, so damaged or blocked storage never stops the app from starting.
