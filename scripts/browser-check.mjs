@@ -425,6 +425,13 @@ async function isProductionBuild() {
   return res.headers.has("content-security-policy");
 }
 
+// Remote rooms find each other through the site's database. A local preview
+// of the production build has none, so the room check is skipped there.
+async function canHostRooms() {
+  const res = await fetch(`${base}/api/rtc?room=EMBER-TEST&peer=p-check&name=Check&since=0`);
+  return res.ok;
+}
+
 async function checkSecurityHeaders() {
   const targets = ["/", "/play", "/no-such-page", "/api/ice", "/manifest.webmanifest", "/sw.js"];
   for (const path of targets) {
@@ -534,11 +541,15 @@ try {
     }
     console.log(`checked ${viewport.name} (${viewport.width}x${viewport.height})`);
   }
-  try {
-    await checkRemoteRoom(browser);
-    console.log("checked remote room (two browsers)");
-  } catch (err) {
-    fail("remote room", String(err?.message || err).split("\n")[0]);
+  if (await canHostRooms()) {
+    try {
+      await checkRemoteRoom(browser);
+      console.log("checked remote room (two browsers)");
+    } catch (err) {
+      fail("remote room", String(err?.message || err).split("\n")[0]);
+    }
+  } else {
+    console.log("skipped remote room check (this server has no database for rooms)");
   }
   if (production) {
     await checkSecurityHeaders();

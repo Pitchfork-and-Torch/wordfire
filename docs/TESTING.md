@@ -53,6 +53,8 @@ node scripts/browser-check.mjs http://127.0.0.1:8788
 
 Against a production build two more checks run: the security headers are present on pages,
 error responses and static files, and a full local story is played with the network off.
+The remote room step is skipped there, because a local preview of the production build has
+no database for rooms to find each other through. Run it against the dev server instead.
 
 ## Saved data
 
