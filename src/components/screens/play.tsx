@@ -10,9 +10,9 @@ import {
   Sparkles,
   Undo2,
 } from "lucide-react";
+import { LoadingScreen } from "@/components/screens/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { StoryText } from "@/components/story-text";
 import { TurnTimer } from "@/components/turn-timer";
 import { CampfireScene } from "@/components/atmosphere/campfire-scene";
@@ -22,6 +22,8 @@ import { useGameHydrated } from "@/lib/game/hydrate";
 import { isAiPlayer, PLAYER_COLORS, useGameStore } from "@/lib/game/store";
 import { playWordChime } from "@/lib/immersion/ambient-audio";
 import { formatLiveTally, formatStoryText } from "@/lib/game/engine";
+import { copyText } from "@/lib/share";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { toast } from "sonner";
 
 export function PlayScreen() {
@@ -42,7 +44,8 @@ export function PlayScreen() {
   const theme = useGameStore((s) => s.settings.immersion?.theme ?? "night");
   const soundEnabled = useGameStore((s) => s.settings.immersion?.soundEnabled ?? false);
   const soundVolume = useGameStore((s) => s.settings.immersion?.soundVolume ?? 0.35);
-  const reducedMotion = useGameStore((s) => s.settings.accessibility.reducedMotion);
+  const reducedMotionSetting = useGameStore((s) => s.settings.accessibility.reducedMotion);
+  const reducedMotion = useReducedMotion();
 
   const [draft, setDraft] = useState("");
   const [firePulse, setFirePulse] = useState(0);
@@ -72,8 +75,11 @@ export function PlayScreen() {
   }, [turnIndex, currentIsAi]);
 
   useEffect(() => {
-    storyEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [words.length]);
+    storyEndRef.current?.scrollIntoView({
+      behavior: reducedMotion ? "auto" : "smooth",
+      block: "nearest",
+    });
+  }, [words.length, reducedMotion]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -100,10 +106,10 @@ export function PlayScreen() {
     } catch {
       /* ignore */
     }
-    if (soundEnabled && !reducedMotion) {
+    if (soundEnabled && !reducedMotionSetting) {
       playWordChime(soundVolume);
     }
-  }, [soundEnabled, reducedMotion, soundVolume]);
+  }, [soundEnabled, reducedMotionSetting, soundVolume]);
 
   // Auto-play AI turns
   useEffect(() => {
@@ -164,6 +170,8 @@ export function PlayScreen() {
       aiBusy.current = false;
       setAiThinking(false);
     };
+    // `current` is a fresh object after every store update; its id is what matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     hydrated,
     phase,
@@ -226,11 +234,7 @@ export function PlayScreen() {
   }
 
   if (!hydrated || !current || players.length < 2 || phase !== "playing") {
-    return (
-      <div className="flex min-h-dvh items-center justify-center text-fg-muted">
-        Gathering the circle...
-      </div>
-    );
+    return <LoadingScreen label="Gathering the circle..." />;
   }
 
   const accent = PLAYER_COLORS[current.colorIndex % PLAYER_COLORS.length];
@@ -239,145 +243,144 @@ export function PlayScreen() {
     : rules.mode === "word"
       ? `${current.name}'s word...`
       : `${current.name}'s phrase (≤${rules.maxTokens})...`;
+  const busy = currentIsAi || aiThinking;
+
+  async function copyStory() {
+    if (await copyText(formatStoryText(words))) toast.success("Copied the fire so far");
+    else toast.error("Could not copy");
+  }
 
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-2xl flex-col overflow-hidden px-5 pt-5 sm:px-6">
+    <div
+      className="relative mx-auto flex h-dvh min-h-[21rem] w-full max-w-2xl flex-col px-4 pt-safe-3 sm:px-6 sm:pt-safe-5"
+      data-immersive
+    >
+      <h1 className="sr-only">Campfire</h1>
       <CampfireScene
         theme={theme}
         pulse={firePulse}
         reducedMotion={reducedMotion}
         compact
-        className="pointer-events-none absolute inset-x-0 top-0 h-44 opacity-70 sm:h-52"
-      />
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-transparent via-bg/40 to-bg sm:h-52"
-        aria-hidden
+        className="scene-fade absolute inset-x-0 top-[env(safe-area-inset-top,0px)] h-32 sm:h-36"
       />
 
-      <header className="relative z-10 mb-3 flex shrink-0 items-center justify-between gap-2">
+      <header className="relative z-10 mb-2 flex shrink-0 items-center justify-between gap-2 sm:mb-3">
         <Button variant="ghost" size="icon" asChild aria-label="Leave to home">
           <Link to="/">
             <ArrowLeft className="size-5" />
           </Link>
         </Button>
-        <div className="flex items-center gap-1">
-          {!currentIsAi ? <TurnTimer onExpire={onTimerExpire} /> : null}
-          <Badge variant="secondary" className="tabular-nums">
-            {formatLiveTally(words)}
-          </Badge>
+        <div className="flex items-center">
           <Button
             variant="ghost"
             size="icon"
             aria-label="Copy the story so far"
             disabled={words.length === 0}
-            onClick={() => {
-              const text = formatStoryText(words);
-              void navigator.clipboard.writeText(text).then(
-                () => toast.success("Copied the fire so far"),
-                () => toast.error("Could not copy"),
-              );
-            }}
+            onClick={() => void copyStory()}
           >
             <Copy className="size-4" />
           </Button>
           <SoundToggle />
+          <Button
+            variant="ghost"
+            className="px-3 text-fg-muted"
+            onClick={onFinish}
+            disabled={words.length === 0 || aiThinking}
+          >
+            <BookCheck className="size-4" />
+            Finish
+          </Button>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-fg-muted"
-          onClick={onFinish}
-          disabled={words.length === 0 || aiThinking}
-        >
-          <BookCheck className="size-4" />
-          Finish
-        </Button>
       </header>
 
       <div
-        className="relative z-10 mb-4 flex shrink-0 items-center gap-3 rounded-[var(--radius-xl)] border px-4 py-3"
+        className="relative z-10 mb-3 flex shrink-0 items-center gap-3 rounded-[var(--radius-xl)] border px-4 py-3 short:mb-2 short:py-1.5"
         style={{
           borderColor: `color-mix(in oklab, ${accent} 45%, transparent)`,
           background: `color-mix(in oklab, ${accent} 10%, var(--color-bg-elevated))`,
         }}
-        role="status"
-        aria-live="polite"
       >
         <span
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-ember-fg"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-ember-fg short:h-8 short:w-8"
           style={{ backgroundColor: accent }}
+          aria-hidden
         >
-          {currentIsAi ? (
-            <Bot className="size-5" />
-          ) : (
-            current.name.slice(0, 1).toUpperCase()
-          )}
+          {currentIsAi ? <Bot className="size-5" /> : current.name.slice(0, 1).toUpperCase()}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-wider text-fg-subtle">
-            {currentIsAi
-              ? aiThinking
-                ? "AI friend thinking"
-                : "AI friend"
-              : "Your turn"}
+        <div className="min-w-0 flex-1" role="status" aria-live="polite">
+          <p className="text-xs font-medium uppercase tracking-wider text-fg-muted">
+            {currentIsAi ? (aiThinking ? "AI friend thinking" : "AI friend") : "Your turn"}
           </p>
-          <p className="truncate font-display text-lg font-medium tracking-tight">
+          <p className="truncate font-display text-lg font-medium leading-tight tracking-tight">
             {current.name}
           </p>
         </div>
-        {currentIsAi ? (
+        {!currentIsAi && rules.turnTimerSeconds > 0 ? (
+          <TurnTimer onExpire={onTimerExpire} />
+        ) : (
           <Sparkles
-            className={`size-4 shrink-0 ${aiThinking && !reducedMotion ? "animate-pulse" : ""}`}
+            className={`size-4 shrink-0 ${currentIsAi && aiThinking && !reducedMotion ? "animate-pulse" : ""}`}
             style={{ color: accent }}
             aria-hidden
           />
-        ) : (
-          <Sparkles className="size-4 shrink-0" style={{ color: accent }} aria-hidden />
         )}
       </div>
 
       <section
-        className="relative z-10 mb-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-border bg-bg-elevated/90 shadow-[var(--shadow-card)] backdrop-blur-[2px]"
+        className="relative z-10 mb-3 flex min-h-24 flex-1 flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-border bg-bg-elevated/95 shadow-[var(--shadow-card)] short:mb-2"
         aria-label="Story"
       >
-        <p className="shrink-0 px-5 pt-5 text-xs font-medium uppercase tracking-[0.18em] text-fg-subtle sm:px-8 sm:pt-8">
-          The story so far
-        </p>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-4 sm:px-8">
-          <StoryText words={words} large animateLast={!reducedMotion} />
-          <div ref={storyEndRef} className="h-4" aria-hidden />
+        <div className="flex shrink-0 items-baseline justify-between gap-3 px-5 pt-4 sm:px-8 sm:pt-6 short:pt-2.5">
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-fg-subtle">
+            The story so far
+          </p>
+          <p className="shrink-0 text-xs tabular-nums text-fg-muted">{formatLiveTally(words)}</p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2 border-t border-border px-5 py-3 sm:px-8">
+        <div
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-3 sm:px-8 short:pt-1.5"
+          tabIndex={0}
+          role="group"
+          aria-label="Story text"
+        >
+          <StoryText words={words} large animateLast={!reducedMotion} />
+          <div ref={storyEndRef} className="h-2" aria-hidden />
+        </div>
+        <ul
+          className="flex shrink-0 gap-2 overflow-x-auto border-t border-border px-5 py-2.5 sm:flex-wrap sm:px-8 short:hidden"
+          aria-label="Players in turn order"
+        >
           {players.map((p) => (
-            <span
+            <li
               key={p.id}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-fg-muted"
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
+                p.id === current.id
+                  ? "border-border-strong bg-bg-subtle text-fg"
+                  : "border-border text-fg-muted"
+              }`}
+              aria-current={p.id === current.id ? "true" : undefined}
             >
               <span
                 className="h-2 w-2 rounded-full"
                 style={{
                   backgroundColor: PLAYER_COLORS[p.colorIndex % PLAYER_COLORS.length],
                 }}
+                aria-hidden
               />
               {p.kind === "ai" ? <Bot className="size-3 opacity-70" aria-hidden /> : null}
               {p.name}
-            </span>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
-      <footer className="relative z-10 shrink-0 border-t border-border bg-bg pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        <form onSubmit={submit} className="flex flex-col gap-3">
+      <div className="relative z-10 shrink-0 pb-safe-3 sm:pb-safe-5 short:pb-safe-2">
+        <form onSubmit={submit} className="flex flex-col gap-2.5 short:gap-2">
           <div className="flex gap-2">
             <Input
               ref={inputRef}
               value={draft}
               onChange={(e) =>
-                setDraft(
-                  rules.mode === "word"
-                    ? e.target.value.replace(/\s/g, "")
-                    : e.target.value,
-                )
+                setDraft(rules.mode === "word" ? e.target.value.replace(/\s/g, "") : e.target.value)
               }
               placeholder={placeholder}
               maxLength={rules.maxLength}
@@ -386,7 +389,7 @@ export function PlayScreen() {
               autoCorrect="off"
               spellCheck={false}
               enterKeyHint="send"
-              disabled={currentIsAi || aiThinking}
+              disabled={busy}
               aria-label={rules.mode === "word" ? "Your word" : "Your phrase"}
               className="font-medium"
             />
@@ -394,46 +397,46 @@ export function PlayScreen() {
               type="submit"
               size="lg"
               className="shrink-0 px-4"
-              disabled={currentIsAi || aiThinking || !draft.trim()}
+              disabled={busy || !draft.trim()}
               aria-label="Say it"
             >
               <CornerDownLeft className="size-4" />
               <span className="hidden sm:inline">Say it</span>
             </Button>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="min-w-[7rem] flex-1"
-              onClick={endSentence}
-              disabled={
-                currentIsAi ||
-                aiThinking ||
-                !rules.allowPunctuation ||
-                words.length === 0 ||
-                Boolean(words[words.length - 1]?.endsSentence)
-              }
-            >
-              End sentence
-            </Button>
+          <div
+            className={`grid gap-2 ${
+              rules.allowPunctuation ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2"
+            }`}
+          >
             {rules.allowPunctuation ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-w-[7rem] flex-1"
-                onClick={submitWithPeriod}
-                disabled={currentIsAi || aiThinking}
-              >
-                + period
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-11 px-3 short:h-10"
+                  onClick={endSentence}
+                  disabled={
+                    busy || words.length === 0 || Boolean(words[words.length - 1]?.endsSentence)
+                  }
+                >
+                  End sentence
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-11 px-3 short:h-10"
+                  onClick={submitWithPeriod}
+                  disabled={busy}
+                >
+                  + period
+                </Button>
+              </>
             ) : null}
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              className="h-11 px-3 short:h-10"
               onClick={() => {
                 skipTurn();
                 toast.message("Turn skipped");
@@ -447,7 +450,7 @@ export function PlayScreen() {
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              className="h-11 px-3 short:h-10"
               onClick={() => {
                 if (words.length === 0) return;
                 if (!undoLast()) return;
@@ -464,7 +467,7 @@ export function PlayScreen() {
               Undo
             </Button>
           </div>
-          <p className="text-center text-xs text-fg-subtle">
+          <p className="text-center text-xs text-fg-subtle short:hidden">
             {currentIsAi
               ? `${current.name} speaks next - sit tight by the fire.`
               : hasAi
@@ -474,7 +477,7 @@ export function PlayScreen() {
                   : `Up to ${rules.maxTokens} words. Pass the device after you speak.`}
           </p>
         </form>
-      </footer>
+      </div>
     </div>
   );
 }

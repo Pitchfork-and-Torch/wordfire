@@ -9,15 +9,18 @@ import {
   Crown,
   Download,
   Eye,
+  Share2,
   SkipForward,
   Undo2,
   UserMinus,
   Wifi,
   WifiOff,
 } from "lucide-react";
+import { StatusScreen } from "@/components/screens/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { TitleField } from "@/components/ui/title-field";
 import { StoryText } from "@/components/story-text";
 import { CampfireScene } from "@/components/atmosphere/campfire-scene";
 import { SoundToggle } from "@/components/atmosphere/sound-toggle";
@@ -38,6 +41,8 @@ import {
   REACTION_EMOJIS,
 } from "@/lib/multiplayer/online-protocol";
 import { roomShareUrl } from "@/lib/multiplayer/room-code";
+import { copyText, shareText } from "@/lib/share";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -52,7 +57,7 @@ export function OnlineRoomScreen({
 }) {
   const camp = useOnlineCampfire({ code, nickname, isCreator });
   const theme = useGameStore((s) => s.settings.immersion?.theme ?? "night");
-  const reducedMotion = useGameStore((s) => s.settings.accessibility.reducedMotion);
+  const reducedMotion = useReducedMotion();
   const rules = useGameStore((s) => s.rules);
   const seedId = useGameStore((s) => s.seedId);
   const [draft, setDraft] = useState("");
@@ -65,25 +70,18 @@ export function OnlineRoomScreen({
   }, [code]);
 
   async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(
-        shareUrl.startsWith("http") ? shareUrl : roomShareUrl(code),
-      );
+    if (await copyText(shareUrl.startsWith("http") ? shareUrl : roomShareUrl(code))) {
       setCopied(true);
       toast.success("Link copied");
       window.setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else {
       toast.error("Could not copy");
     }
   }
 
   async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(code);
-      toast.success("Code copied");
-    } catch {
-      toast.error("Could not copy");
-    }
+    if (await copyText(code)) toast.success("Code copied");
+    else toast.error("Could not copy");
   }
 
   // Save finished remote stories into local archive once
@@ -183,33 +181,42 @@ export function OnlineRoomScreen({
 
   if (camp.kicked) {
     return (
-      <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col items-center justify-center gap-4 px-5 text-center">
-        <p className="font-display text-2xl text-fg">The circle closed</p>
-        <p className="text-sm text-fg-muted">
-          The host gently closed this seat. You can start a new campfire anytime.
-        </p>
-        <Button asChild>
-          <Link to="/remote">Back to remote</Link>
-        </Button>
-        <Button variant="ghost" asChild>
-          <Link to="/">Home</Link>
-        </Button>
-      </div>
+      <StatusScreen
+        eyebrow="Remote circle"
+        title="The circle closed"
+        dim
+        actions={
+          <>
+            <Button size="lg" asChild>
+              <Link to="/remote">Back to remote</Link>
+            </Button>
+            <Button size="lg" variant="secondary" asChild>
+              <Link to="/">Back to the fire</Link>
+            </Button>
+          </>
+        }
+      >
+        <p>The host gently closed this seat. You can start a new campfire anytime.</p>
+      </StatusScreen>
     );
   }
 
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-2xl flex-col overflow-hidden px-5 pt-5 sm:px-6">
+    <div
+      className={cn(
+        "relative mx-auto flex w-full max-w-2xl flex-col px-4 pt-safe-3 sm:px-6 sm:pt-safe-5",
+        // While a story is being told the screen stays one viewport tall and the story scrolls inside it.
+        state.phase === "playing" ? "h-dvh min-h-[24rem]" : "min-h-dvh pb-safe-5",
+      )}
+      data-immersive
+    >
+      <h1 className="sr-only">Room {code}</h1>
       <CampfireScene
         theme={theme}
         pulse={firePulse}
         reducedMotion={reducedMotion}
         compact
-        className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-60"
-      />
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-transparent to-bg"
-        aria-hidden
+        className="scene-fade absolute inset-x-0 top-10 h-32 opacity-70"
       />
 
       <header className="relative z-10 mb-3 flex shrink-0 items-center justify-between gap-2">
@@ -222,15 +229,15 @@ export function OnlineRoomScreen({
           <button
             type="button"
             onClick={copyCode}
-            className="font-mono text-sm font-medium tracking-wider text-ember-glow"
+            className="min-h-7 max-w-full truncate rounded-[var(--radius-xs)] px-2 font-mono text-sm font-medium tracking-wider text-ember-glow hover:text-fg"
             aria-label={`Room code ${code}, copy`}
           >
             {code}
           </button>
-          <span className="flex items-center gap-1 text-[11px] text-fg-subtle">
+          <span className="flex items-center gap-1 text-[11px] text-fg-muted" role="status">
             {camp.joined ? (
               <>
-                <Wifi className="size-3" />
+                <Wifi className="size-3" aria-hidden />
                 {linkLabel} in room
                 {camp.connectedCount < linkLabel
                   ? ` · ${camp.connectedCount} linked`
@@ -239,7 +246,7 @@ export function OnlineRoomScreen({
               </>
             ) : (
               <>
-                <Wifi className="size-3 animate-pulse" />
+                <Wifi className={cn("size-3", !reducedMotion && "animate-pulse")} aria-hidden />
                 Connecting...
               </>
             )}
@@ -253,7 +260,7 @@ export function OnlineRoomScreen({
           className="relative z-10 mb-3 flex items-start gap-2 rounded-[var(--radius-md)] border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-fg"
           role="status"
         >
-          <WifiOff className="mt-0.5 size-3.5 shrink-0 text-danger" />
+          <WifiOff className="mt-0.5 size-3.5 shrink-0 text-danger" aria-hidden />
           <p>
             This network is blocking even the relay. Try another network, or
             pass-and-play on one device.
@@ -307,9 +314,7 @@ function Lobby({
   return (
     <div className="relative z-10 flex flex-1 flex-col">
       <div className="mb-4 rounded-[var(--radius-xl)] border border-border bg-bg-elevated/95 p-5">
-        <p className="text-xs font-medium uppercase tracking-wider text-fg-subtle">
-          Invite
-        </p>
+        <h2 className="text-xs font-medium uppercase tracking-wider text-fg-muted">Invite</h2>
         <p className="mt-1 break-all font-mono text-xs text-fg-muted">{shareUrl}</p>
         <div className="mt-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
           <Button className="flex-1" variant="secondary" onClick={onCopyLink}>
@@ -349,10 +354,11 @@ function Lobby({
                 className="flex items-center gap-3 rounded-[var(--radius-md)] border border-border px-3 py-2.5"
               >
                 <span
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold text-ember-fg"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-ember-fg"
                   style={{
                     backgroundColor: PLAYER_COLORS[p.colorIndex % PLAYER_COLORS.length],
                   }}
+                  aria-hidden
                 >
                   {p.name.slice(0, 1).toUpperCase()}
                 </span>
@@ -381,7 +387,8 @@ function Lobby({
                 </div>
                 {p.id === camp.state.hostId ? (
                   <span title="Host" className="text-ember-glow">
-                    <Crown className="size-4" aria-label="Host" />
+                    <Crown className="size-4" aria-hidden />
+                    <span className="sr-only">Host</span>
                   </span>
                 ) : null}
                 {!isSelf && !connected ? (
@@ -392,7 +399,7 @@ function Lobby({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-8 shrink-0"
+                    className="size-10 shrink-0"
                     aria-label={`Gently remove ${p.name}`}
                     onClick={() => camp.kickPlayer(p.id)}
                   >
@@ -420,7 +427,7 @@ function Lobby({
           Light the fire
         </Button>
       ) : (
-        <p className="py-3 text-center text-sm text-fg-muted">
+        <p className="py-3 text-center text-sm text-fg-muted" role="status">
           Waiting for the host to start...
         </p>
       )}
@@ -451,6 +458,15 @@ function PlayRemote({
       thinkingOthers.includes(currentPlayer.id));
   const lastWord = state.words[state.words.length - 1];
   const thinkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reducedMotion = useReducedMotion();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Keep the newest words (and the reactions under them) in view.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: reducedMotion ? "auto" : "smooth" });
+  }, [state.words.length, reducedMotion]);
 
   function onDraftChange(value: string) {
     setDraft(value);
@@ -479,14 +495,14 @@ function PlayRemote({
           className="mb-3 flex items-center gap-2 rounded-[var(--radius-md)] border border-border bg-bg-elevated/90 px-3 py-2 text-xs text-fg-muted"
           role="status"
         >
-          <Eye className="size-3.5 text-ember-glow" />
+          <Eye className="size-3.5 shrink-0 text-ember-glow" aria-hidden />
           You joined mid-story as a spectator. Enjoy the tale; the next fire can
           seat you.
         </div>
       ) : null}
 
       <div
-        className="mb-3 flex items-center gap-3 rounded-[var(--radius-xl)] border px-4 py-3"
+        className="mb-3 flex shrink-0 items-center gap-3 rounded-[var(--radius-xl)] border px-4 py-3 short:mb-2 short:py-1.5"
         style={{
           borderColor: `color-mix(in oklab, ${accent} 45%, transparent)`,
           background: `color-mix(in oklab, ${accent} 10%, var(--color-bg-elevated))`,
@@ -495,13 +511,14 @@ function PlayRemote({
         aria-live="polite"
       >
         <span
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-ember-fg"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-ember-fg short:h-8 short:w-8"
           style={{ backgroundColor: accent }}
+          aria-hidden
         >
           {(currentPlayer?.name ?? "?").slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-wider text-fg-subtle">
+          <p className="text-xs font-medium uppercase tracking-wider text-fg-muted">
             {isSpectator
               ? "Spectating"
               : isMyTurn
@@ -517,17 +534,28 @@ function PlayRemote({
             ) : null}
           </p>
         </div>
-        <Badge variant="secondary" className="tabular-nums">
-          {state.words.length}
-        </Badge>
       </div>
 
-      <section className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-border bg-bg-elevated/95">
-        <p className="shrink-0 px-5 pt-4 text-xs font-medium uppercase tracking-[0.18em] text-fg-subtle">
-          The story so far
-        </p>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <StoryText words={state.words} large animateLast />
+      <section
+        className="mb-3 flex min-h-24 flex-1 flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-border bg-bg-elevated/95 shadow-[var(--shadow-card)] short:mb-2"
+        aria-label="Story"
+      >
+        <div className="flex shrink-0 items-baseline justify-between gap-3 px-5 pt-4 short:pt-2.5">
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-fg-subtle">
+            The story so far
+          </p>
+          <p className="shrink-0 text-xs tabular-nums text-fg-muted">
+            {state.words.length === 1 ? "1 part" : `${state.words.length} parts`}
+          </p>
+        </div>
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3 short:py-1.5"
+          tabIndex={0}
+          role="group"
+          aria-label="Story text"
+        >
+          <StoryText words={state.words} large animateLast={!reducedMotion} />
           {lastWord ? (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-wider text-fg-subtle">
@@ -548,13 +576,14 @@ function PlayRemote({
                     key={emoji}
                     type="button"
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-sm transition-colors",
+                      "inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors",
                       mine
                         ? "border-ember/50 bg-ember/10"
                         : "border-border hover:border-border-strong",
                     )}
                     onClick={() => camp.reactToWord(lastWord.id, emoji)}
                     aria-label={`React ${emoji}`}
+                    aria-pressed={mine}
                   >
                     <span aria-hidden>{emoji}</span>
                     {count > 0 ? (
@@ -566,12 +595,12 @@ function PlayRemote({
             </div>
           ) : null}
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2 border-t border-border px-4 py-2.5">
+        <div className="flex shrink-0 gap-2 overflow-x-auto border-t border-border px-4 py-2.5 sm:flex-wrap short:hidden">
           {state.players.map((p) => (
             <span
               key={p.id}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs",
                 p.id === currentPlayer?.id
                   ? "border-ember/40 text-fg"
                   : "border-border text-fg-muted",
@@ -582,10 +611,14 @@ function PlayRemote({
                 style={{
                   backgroundColor: PLAYER_COLORS[p.colorIndex % PLAYER_COLORS.length],
                 }}
+                aria-hidden
               />
               {p.name}
               {(p.role ?? "player") === "spectator" ? (
-                <Eye className="size-3 opacity-70" aria-label="Spectator" />
+                <>
+                  <Eye className="size-3 opacity-70" aria-hidden />
+                  <span className="sr-only">(spectator)</span>
+                </>
               ) : null}
               {(state.thinking ?? []).includes(p.id) ? (
                 <span className="text-ember-glow">...</span>
@@ -595,8 +628,8 @@ function PlayRemote({
         </div>
       </section>
 
-      <footer className="shrink-0 border-t border-border bg-bg pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        <form onSubmit={onSubmit} className="flex flex-col gap-2">
+      <div className="shrink-0 pb-safe-3 sm:pb-safe-5 short:pb-safe-2">
+        <form onSubmit={onSubmit} className="flex flex-col gap-2.5 short:gap-2">
           <div className="flex gap-2">
             <Input
               value={draft}
@@ -619,8 +652,12 @@ function PlayRemote({
               disabled={!isMyTurn}
               maxLength={rules.maxLength}
               autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
               enterKeyHint="send"
               aria-label="Your contribution"
+              className="font-medium"
             />
             <Button
               type="submit"
@@ -632,11 +669,11 @@ function PlayRemote({
               <CornerDownLeft className="size-4" />
             </Button>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              className="h-11 px-3 short:h-10"
               onClick={camp.endSentence}
               disabled={
                 !isHost ||
@@ -650,7 +687,7 @@ function PlayRemote({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              className="h-11 px-3 short:h-10"
               onClick={camp.skipTurn}
               disabled={isSpectator || state.turnPlayerId !== camp.selfId}
             >
@@ -660,7 +697,7 @@ function PlayRemote({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              className="h-11 px-3 short:h-10"
               onClick={camp.undoLast}
               disabled={isSpectator || state.words.length === 0}
             >
@@ -670,8 +707,7 @@ function PlayRemote({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
-              className="ml-auto"
+              className="h-11 px-3 short:h-10"
               disabled={!isHost || isSpectator}
               onClick={() => {
                 if (state.words.length < 3) {
@@ -686,7 +722,7 @@ function PlayRemote({
             </Button>
           </div>
         </form>
-      </footer>
+      </div>
     </div>
   );
 }
@@ -702,16 +738,11 @@ function FinishedRemote({
   const stats = computeStoryStats(state.words);
 
   async function share() {
-    const text = `"${state.pendingTitle}"\n\n${formatStoryText(state.words)}\n\n- Wordfire Ember Circle · ${state.players.map((p) => p.name).join(", ")} · ${code}`;
-    try {
-      if (navigator.share) await navigator.share({ title: state.pendingTitle, text });
-      else {
-        await navigator.clipboard.writeText(text);
-        toast.success("Copied");
-      }
-    } catch {
-      toast.error("Share cancelled");
-    }
+    const title = state.pendingTitle || "Remote campfire";
+    const text = `"${title}"\n\n${formatStoryText(state.words)}\n\n- Wordfire Ember Circle · ${state.players.map((p) => p.name).join(", ")} · ${code}`;
+    const outcome = await shareText({ title, text });
+    if (outcome === "copied") toast.success("Story copied");
+    else if (outcome === "failed") toast.error("Could not share the story");
   }
 
   async function exportCard() {
@@ -734,11 +765,11 @@ function FinishedRemote({
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-ember-glow">
           Embers settle
         </p>
-        <Input
+        <TitleField
           value={state.pendingTitle}
-          onChange={(e) => camp.setTitle(e.target.value)}
-          className="mt-2 border-transparent bg-transparent text-center font-display text-2xl font-medium h-auto py-2"
-          aria-label="Story title"
+          onChange={(value) => camp.setTitle(value)}
+          onCommit={() => {}}
+          className="mt-2 text-center text-2xl sm:text-3xl"
         />
         <p className="mt-1 text-sm text-fg-muted">
           {stats.wordCount} parts · {stats.uniqueContributors} voices ·{" "}
@@ -747,12 +778,16 @@ function FinishedRemote({
         <p className="mt-1 text-sm text-fg-subtle">
           {state.players.map((p) => p.name).join(" · ")}
         </p>
-        <p className="mt-2 text-xs text-success">Saved to this device&apos;s archive</p>
+        <p className="mt-2 inline-flex items-center gap-1 text-xs text-success">
+          <Check className="size-3.5" aria-hidden />
+          Saved to this device&apos;s archive
+        </p>
       </div>
-      <article className="mb-6 flex-1 rounded-[var(--radius-2xl)] border border-border bg-bg-elevated p-6">
+      <article className="mb-6 flex-1 rounded-[var(--radius-2xl)] border border-border bg-bg-elevated p-6 shadow-[var(--shadow-card)] sm:p-10">
         <StoryText words={state.words} large />
       </article>
       <Button className="w-full" onClick={share}>
+        <Share2 className="size-4" />
         Share story
       </Button>
       <Button variant="secondary" className="mt-2 w-full" onClick={exportCard}>

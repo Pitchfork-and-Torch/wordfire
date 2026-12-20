@@ -17,8 +17,8 @@ export function StoryText({
     return (
       <p
         className={cn(
-          "text-fg-subtle italic",
-          large ? "text-xl sm:text-2xl" : "text-base",
+          "font-display italic text-fg-subtle",
+          large ? "text-xl sm:text-2xl short:text-lg" : "text-base",
           className,
         )}
       >
@@ -30,8 +30,9 @@ export function StoryText({
   return (
     <p
       className={cn(
-        "font-display text-fg leading-snug tracking-tight text-balance",
-        large ? "text-2xl sm:text-3xl md:text-4xl" : "text-lg sm:text-xl",
+        // No balanced wrapping here: earlier lines must stay put as the story grows.
+        "story-copy font-display text-fg leading-snug tracking-tight",
+        large ? "text-2xl sm:text-3xl md:text-4xl short:text-xl" : "text-lg sm:text-xl",
         className,
       )}
       aria-live="polite"
