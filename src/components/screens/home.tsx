@@ -31,7 +31,7 @@ export function HomeScreen() {
           <CampfireScene
             theme={theme}
             reducedMotion={reducedMotion}
-            className="scene-fade max-h-56 min-h-28 w-full flex-1 sm:h-52 sm:flex-none short:h-24"
+            className="scene-fade max-h-56 min-h-28 w-full flex-1 sm:h-48 sm:flex-none short:h-24"
           />
           <p className="mb-3 mt-2 text-balance text-[0.6875rem] font-medium uppercase tracking-[0.2em] text-ember-glow/90 sm:text-xs sm:tracking-[0.22em] short:tracking-[0.14em]">
             <span className="whitespace-nowrap">Ember Circle ·</span>{" "}
@@ -41,12 +41,15 @@ export function HomeScreen() {
           <h1 className="font-display text-5xl font-medium tracking-tight text-fg sm:text-6xl short:text-4xl">
             Wordfire
           </h1>
-          <p className="mt-4 max-w-sm text-base leading-relaxed text-fg-muted short:mt-2 short:text-sm">
+          <p className="mt-4 max-w-sm text-balance text-base leading-relaxed text-fg-muted short:mt-2 short:text-sm">
             One word at a time. Grammar is implied - the story belongs to everyone in the circle.
           </p>
         </div>
 
-        <nav className="flex flex-col gap-3 short:w-full short:max-w-sm short:flex-1" aria-label="Main">
+        <nav
+          className="flex flex-col gap-3 short:w-full short:max-w-sm short:flex-1"
+          aria-label="Main"
+        >
           {hasResume ? (
             <Button size="lg" className="h-13 w-full text-base" asChild>
               <Link to="/play">

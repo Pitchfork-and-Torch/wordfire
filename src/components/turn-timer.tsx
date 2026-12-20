@@ -35,7 +35,9 @@ export function TurnTimer({ onExpire }: { onExpire?: () => void }) {
     <div
       className={cn(
         "shrink-0 rounded-full border px-2.5 py-1 text-sm font-semibold tabular-nums transition-colors duration-150",
-        urgent ? "border-ember/60 bg-ember/15 text-ember-glow" : "border-border-strong text-fg-muted",
+        urgent
+          ? "border-ember/60 bg-ember/15 text-ember-glow"
+          : "border-border-strong text-fg-muted",
       )}
       role="timer"
       aria-live="off"

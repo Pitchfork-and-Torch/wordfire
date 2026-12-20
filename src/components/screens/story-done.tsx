@@ -206,7 +206,11 @@ export function StoryDoneScreen() {
             </Link>
           </Button>
         ) : null}
-        <Button variant="ghost" className={savedId ? "text-fg-muted" : "text-fg-muted sm:col-span-2"} asChild>
+        <Button
+          variant="ghost"
+          className={savedId ? "text-fg-muted" : "text-fg-muted sm:col-span-2"}
+          asChild
+        >
           <Link to="/">
             <Home className="size-4" />
             Home
