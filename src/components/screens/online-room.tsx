@@ -29,6 +29,7 @@ import {
   computeStoryStats,
   PLAYER_COLORS,
 } from "@/lib/game/store";
+import { MAX_ARCHIVE } from "@/lib/game/persisted";
 import { seedById } from "@/lib/game/seeds";
 import { downloadStoryCard } from "@/lib/export/story-card";
 import { useOnlineCampfire } from "@/lib/multiplayer/use-online-campfire";
@@ -118,7 +119,7 @@ export function OnlineRoomScreen({
       stats: computeStoryStats(camp.state.words, finishedAt),
     };
     useGameStore.setState({
-      archive: [finished, ...store.archive].slice(0, 100),
+      archive: [finished, ...store.archive.filter((a) => a.id !== finished.id)].slice(0, MAX_ARCHIVE),
     });
   }, [
     camp.state.phase,

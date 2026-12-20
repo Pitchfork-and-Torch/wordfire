@@ -22,7 +22,7 @@
     "format": "prettier --write .",
     "audit:turn": "npx --yes tsx scripts/audit_turn.ts",
     "audit:campfire": "npx --yes tsx scripts/audit_campfire.ts",
-    "audit": "npx --yes tsx scripts/audit_turn.ts && npx --yes tsx scripts/audit_campfire.ts && npx --yes tsx scripts/audit_install.ts",
+    "audit": "npx --yes tsx scripts/audit_turn.ts && npx --yes tsx scripts/audit_campfire.ts && npx --yes tsx scripts/audit_install.ts && npx --yes tsx scripts/audit_storage.ts",
     "audit:install": "npx --yes tsx scripts/audit_install.ts"
   },
   "dependencies": {
