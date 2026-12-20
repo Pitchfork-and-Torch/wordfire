@@ -12,7 +12,7 @@ export function AtmosphereShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
-    const meta = THEME_META[theme];
+    const meta = THEME_META[theme] ?? THEME_META.night;
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor) themeColor.setAttribute("content", meta.themeColor);
   }, [theme]);

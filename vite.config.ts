@@ -4,6 +4,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { nitro } from "nitro/vite";
+import { SECURITY_HEADERS } from "./src/lib/security-headers.ts";
 
 /**
  * Finish PGLite bootstrap during dev-server setup (before traffic). Vite awaits
@@ -139,7 +140,14 @@ export default defineConfig(({ command }) => ({
     tanstackStart(),
     // Cloudflare Workers for wordfire.jonbailey.xyz; override with NITRO_PRESET=vercel if needed
     ...(command === "build"
-      ? [nitro({ preset: process.env.NITRO_PRESET || "cloudflare_pages" })]
+      ? [
+          nitro({
+            preset: process.env.NITRO_PRESET || "cloudflare_pages",
+            // Writes the security headers into the static-file rules (`_headers`).
+            // Rendered pages get the same set from `src/start.ts`.
+            routeRules: { "/**": { headers: SECURITY_HEADERS } },
+          }),
+        ]
       : []),
     viteReact(),
   ],

@@ -7,9 +7,11 @@ From the project root:
 ```bash
 npm run audit
 npm run typecheck
+npm run lint
 npm run build
-npm run lint   # optional
 ```
+
+CI runs all four on every pull request.
 
 Local smoke:
 
@@ -18,6 +20,47 @@ npm run dev
 # open http://127.0.0.1:8080/
 node scripts/browser-smoke.mjs http://127.0.0.1:8080/
 ```
+
+### Browser check
+
+`npm run check:browser` drives a headless browser through the whole site at four sizes:
+desktop (1280x800), phone (390x844), small phone (320x568) and a phone held sideways (844x390).
+It needs Playwright's browser once: `npx playwright install chromium`.
+
+```bash
+npm run dev                      # in one terminal
+npm run check:browser            # in another; defaults to http://127.0.0.1:8080
+```
+
+At each size it loads every public page, plays a short local story through to the archive,
+opens an unknown address (expects the designed 404 page with a real 404 status), opens a
+missing story and a malformed room code, and checks the skip link and focus after navigation.
+It also reloads the site with four kinds of damaged saved data, and runs a remote room in two
+browsers: join, one turn each, then a mid-story reload that must come back as a spectator
+without stalling the host.
+
+It fails on any console error, uncaught exception, failed request, HTTP error, sideways
+scrolling or missing page heading. Screenshots land in `screenshots/check/`. The visit counter
+is answered locally, so runs never add to the public count.
+
+To check the production build, serve it the way Cloudflare Pages does and point the script at it:
+
+```bash
+npm run build
+npx wrangler pages dev dist --port 8788
+node scripts/browser-check.mjs http://127.0.0.1:8788
+```
+
+Against a production build two more checks run: the security headers are present on pages,
+error responses and static files, and a full local story is played with the network off.
+The remote room step is skipped there, because a local preview of the production build has
+no database for rooms to find each other through. Run it against the dev server instead.
+
+## Saved data
+
+`npm run audit:storage` feeds the saved-data cleaner junk, wrong types, half-finished sessions
+and oversized archives. Anything unreadable is dropped and the rest is kept; the app must never
+fail to start because of what is in `localStorage`.
 
 ## Local pass-and-play
 
@@ -51,6 +94,7 @@ node scripts/browser-smoke.mjs http://127.0.0.1:8080/
 2. C joins via code.  
 3. C receives `full_state` (full word list).  
 4. C is spectator (no turn) unless host restarts; story still updates live.  
+5. B reloads the page: B comes back as a spectator with the full story, and A is not left waiting for B's turn.  
 
 ## Disconnect recovery
 

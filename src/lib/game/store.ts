@@ -1,22 +1,26 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { AiPersonaId } from "@/lib/ai/personas";
 import { nextAiName, personaById } from "@/lib/ai/personas";
 import {
   closeLastWord,
   computeStoryStats,
-  formatStoryText,
   sanitizeContribution,
   suggestTitle,
   uid,
   MAX_PLAYERS,
   MIN_PLAYERS,
-  PLAYER_COLORS,
 } from "./engine";
+import {
+  cleanSettings,
+  createSafeStorage,
+  MAX_ARCHIVE,
+  sanitizePersisted,
+  STORAGE_KEY,
+} from "./persisted";
 import { seedById } from "./seeds";
 import {
   DEFAULT_RULES,
-  DEFAULT_SETTINGS,
   type AppSettings,
   type FinishedStory,
   type GameRules,
@@ -37,18 +41,7 @@ export {
 export type { StoryWord, FinishedStory, GameRules, ContributionMode, Player } from "./types";
 
 function mergeSettings(partial?: Partial<AppSettings> | AppSettings): AppSettings {
-  const base = DEFAULT_SETTINGS;
-  return {
-    seenOnboarding: partial?.seenOnboarding ?? base.seenOnboarding,
-    accessibility: {
-      ...base.accessibility,
-      ...(partial?.accessibility ?? {}),
-    },
-    immersion: {
-      ...base.immersion,
-      ...(partial?.immersion ?? {}),
-    },
-  };
+  return cleanSettings(partial);
 }
 
 function canStartWith(players: Player[]): boolean {
@@ -360,7 +353,7 @@ export const useGameStore = create<GameStore>()(
           stats: computeStoryStats(words, finishedAt),
         };
         set({
-          archive: [finished, ...archive.filter((a) => a.id !== finished.id)].slice(0, 100),
+          archive: [finished, ...archive.filter((a) => a.id !== finished.id)].slice(0, MAX_ARCHIVE),
           lastFinished: finished,
           phase: "finished",
           pendingTitle: title,
@@ -416,7 +409,8 @@ export const useGameStore = create<GameStore>()(
       getStory: (id) => get().archive.find((a) => a.id === id),
     }),
     {
-      name: "wordfire-v2",
+      name: STORAGE_KEY,
+      storage: createJSONStorage(() => createSafeStorage(() => window.localStorage)),
       partialize: (s) => ({
         archive: s.archive,
         players: s.players,
@@ -429,18 +423,16 @@ export const useGameStore = create<GameStore>()(
         lastFinished: s.lastFinished,
         seedId: s.seedId,
       }),
-      merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<GameStore>;
+      // Saved data from any earlier build is accepted, then checked field by field.
+      migrate: (saved) => saved,
+      merge: (saved, current) => {
+        if (saved === undefined || saved === null) return current;
+        const clean = sanitizePersisted(saved);
         return {
           ...current,
-          ...p,
-          seedId: p.seedId ?? "none",
-          settings: mergeSettings(p.settings),
-          rules: { ...DEFAULT_RULES, ...(p.rules ?? {}) },
-          players: (p.players ?? current.players).map((pl) => ({
-            ...pl,
-            kind: pl.kind ?? "human",
-          })),
+          ...clean,
+          // The turn clock is not saved, so a reload starts the current turn over.
+          turnStartedAt: clean.phase === "playing" ? Date.now() : null,
         };
       },
     },

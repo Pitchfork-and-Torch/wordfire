@@ -15,3 +15,7 @@ assets/
 
 .orbit/
 .wrangler/
+
+# Screenshots written by local browser checks
+screenshots/check/
+screenshots/tmp/

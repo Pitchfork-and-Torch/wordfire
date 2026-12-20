@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Link2, Radio, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,15 +17,28 @@ import { toast } from "sonner";
 
 export function RemoteEntryScreen() {
   const navigate = useNavigate();
-  const [nick, setNick] = useState(() => loadRemoteNick());
+  const [nick, setNick] = useState("");
   const [joinCode, setJoinCode] = useState("");
+  const nickRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+
+  // The saved nickname is only readable in the browser, so fill it in after load.
+  useEffect(() => {
+    const saved = loadRemoteNick();
+    if (saved) setNick((current) => current || saved);
+  }, []);
+
+  function needNickname() {
+    toast.error("Add a nickname first.");
+    nickRef.current?.focus();
+  }
   const seedId = useGameStore((s) => s.seedId);
   const setSeedId = useGameStore((s) => s.setSeedId);
 
   function goCreate() {
     const name = nick.trim().slice(0, 24);
     if (!name) {
-      toast.error("Add a nickname first.");
+      needNickname();
       return;
     }
     saveRemoteNick(name);
@@ -42,12 +55,13 @@ export function RemoteEntryScreen() {
     e?.preventDefault();
     const name = nick.trim().slice(0, 24);
     if (!name) {
-      toast.error("Add a nickname first.");
+      needNickname();
       return;
     }
     const code = normalizeRoomCode(joinCode);
     if (!code) {
-      toast.error("That code doesn't look right.");
+      toast.error(joinCode.trim() ? "That code doesn't look right." : "Enter a room code first.");
+      codeRef.current?.focus();
       return;
     }
     saveRemoteNick(name);
@@ -59,9 +73,9 @@ export function RemoteEntryScreen() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 py-6 sm:px-6">
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pb-safe-6 pt-safe-6 sm:px-6">
       <header className="mb-8 flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild aria-label="Back">
+        <Button variant="ghost" size="icon" asChild aria-label="Back to home">
           <Link to="/">
             <ArrowLeft className="size-5" />
           </Link>
@@ -81,41 +95,50 @@ export function RemoteEntryScreen() {
         </p>
       </div>
 
-      <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-fg-subtle">
+      <label
+        htmlFor="remote-nickname"
+        className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-fg-muted"
+      >
         Your nickname
       </label>
       <Input
+        id="remote-nickname"
+        ref={nickRef}
         value={nick}
         onChange={(e) => setNick(e.target.value)}
         placeholder="What should we call you?"
         maxLength={24}
         autoComplete="nickname"
+        autoCapitalize="words"
         className="mb-8"
-        aria-label="Nickname"
       />
 
       <section className="mb-6 rounded-[var(--radius-xl)] border border-border bg-bg-elevated p-5">
         <div className="mb-3 flex items-center gap-2 text-fg">
-          <Radio className="size-4 text-ember-glow" />
+          <Radio className="size-4 text-ember-glow" aria-hidden />
           <h2 className="font-medium">Start a remote campfire</h2>
         </div>
         <p className="mb-3 text-sm text-fg-muted">
           You will get a short code, link, and QR to share.
         </p>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-fg-subtle">
+        <p
+          id="remote-seed-label"
+          className="mb-2 text-xs font-medium uppercase tracking-wider text-fg-muted"
+        >
           Optional seed (host)
         </p>
-        <div className="mb-4 flex flex-wrap gap-1.5">
+        <div className="mb-4 flex flex-wrap gap-2" role="group" aria-labelledby="remote-seed-label">
           {STORY_SEEDS.slice(0, 6).map((s) => (
             <button
               key={s.id}
               type="button"
+              aria-pressed={seedId === s.id}
               onClick={() => setSeedId(s.id)}
               className={cn(
-                "rounded-full border px-2.5 py-1 text-[11px] font-medium",
+                "min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors duration-150",
                 seedId === s.id
                   ? "border-ember/45 bg-ember/15 text-fg"
-                  : "border-border text-fg-muted",
+                  : "border-border-strong text-fg-muted hover:border-ember/30 hover:text-fg",
               )}
             >
               {s.label}
@@ -130,16 +153,20 @@ export function RemoteEntryScreen() {
 
       <section className="rounded-[var(--radius-xl)] border border-border bg-bg-elevated p-5">
         <div className="mb-3 flex items-center gap-2 text-fg">
-          <Link2 className="size-4 text-ember-glow" />
+          <Link2 className="size-4 text-ember-glow" aria-hidden />
           <h2 className="font-medium">Join with a code</h2>
         </div>
         <form onSubmit={goJoin} className="flex flex-col gap-3">
           <Input
+            ref={codeRef}
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
             placeholder="EMBER-A3F2"
             autoCapitalize="characters"
             autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
             aria-label="Room code"
             className="font-mono tracking-wider"
           />
@@ -151,7 +178,10 @@ export function RemoteEntryScreen() {
 
       <p className="mt-8 text-center text-sm text-fg-subtle">
         Prefer one device?{" "}
-        <Link to="/circle" className="text-ember-glow underline-offset-2 hover:underline">
+        <Link
+          to="/circle"
+          className="rounded-sm text-ember-glow underline underline-offset-4 hover:text-fg"
+        >
           Pass-and-play instead
         </Link>
       </p>

@@ -117,7 +117,7 @@ export async function downloadStoryCard(opts: {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = opts.filename ?? `wordfire-${(opts.title || "story").slice(0, 40).replace(/[^\w\-]+/g, "-")}.png`;
+  a.download = opts.filename ?? `wordfire-${(opts.title || "story").slice(0, 40).replace(/[^\w-]+/g, "-")}.png`;
   a.click();
   URL.revokeObjectURL(url);
 }

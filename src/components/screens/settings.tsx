@@ -1,7 +1,7 @@
-import { useId } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ToggleRow } from "@/components/ui/toggle-row";
 import { THEME_META, type AtmosphereTheme } from "@/lib/game/types";
 import { useGameStore } from "@/lib/game/store";
 import { APP_VERSION } from "@/lib/version";
@@ -33,9 +33,9 @@ export function SettingsScreen() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 py-6 sm:px-6">
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pb-safe-6 pt-safe-6 sm:px-6">
       <header className="mb-8 flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild aria-label="Back">
+        <Button variant="ghost" size="icon" asChild aria-label="Back to home">
           <Link to="/">
             <ArrowLeft className="size-5" />
           </Link>
@@ -49,7 +49,7 @@ export function SettingsScreen() {
       <section className="mb-8" aria-labelledby="theme-heading">
         <h2
           id="theme-heading"
-          className="mb-3 text-xs font-medium uppercase tracking-wider text-fg-subtle"
+          className="mb-3 text-xs font-medium uppercase tracking-wider text-fg-muted"
         >
           Atmosphere
         </h2>
@@ -81,12 +81,13 @@ export function SettingsScreen() {
       <section className="mb-8" aria-labelledby="sound-heading">
         <h2
           id="sound-heading"
-          className="mb-3 text-xs font-medium uppercase tracking-wider text-fg-subtle"
+          className="mb-3 text-xs font-medium uppercase tracking-wider text-fg-muted"
         >
           Ambient sound
         </h2>
         <div className="space-y-1 rounded-[var(--radius-xl)] border border-border bg-bg-elevated p-2">
           <ToggleRow
+            className="rounded-[var(--radius-md)] px-3 py-1 text-fg"
             label="Crackling fire (off by default)"
             checked={soundEnabled}
             onChange={(v) => setImmersion({ soundEnabled: v })}
@@ -115,12 +116,13 @@ export function SettingsScreen() {
       <section className="mb-8" aria-labelledby="a11y-heading">
         <h2
           id="a11y-heading"
-          className="mb-3 text-xs font-medium uppercase tracking-wider text-fg-subtle"
+          className="mb-3 text-xs font-medium uppercase tracking-wider text-fg-muted"
         >
           Accessibility
         </h2>
         <div className="space-y-1 rounded-[var(--radius-xl)] border border-border bg-bg-elevated p-2">
           <ToggleRow
+            className="rounded-[var(--radius-md)] px-3 py-1 text-fg"
             label="Larger text"
             checked={a11y.largeText}
             onChange={(v) =>
@@ -128,6 +130,7 @@ export function SettingsScreen() {
             }
           />
           <ToggleRow
+            className="rounded-[var(--radius-md)] px-3 py-1 text-fg"
             label="Higher contrast"
             checked={a11y.highContrast}
             onChange={(v) =>
@@ -135,6 +138,7 @@ export function SettingsScreen() {
             }
           />
           <ToggleRow
+            className="rounded-[var(--radius-md)] px-3 py-1 text-fg"
             label="Reduce motion"
             checked={a11y.reducedMotion}
             onChange={(v) =>
@@ -147,7 +151,7 @@ export function SettingsScreen() {
       <section className="mb-8" aria-labelledby="defaults-heading">
         <h2
           id="defaults-heading"
-          className="mb-3 text-xs font-medium uppercase tracking-wider text-fg-subtle"
+          className="mb-3 text-xs font-medium uppercase tracking-wider text-fg-muted"
         >
           Default circle rules
         </h2>
@@ -182,6 +186,7 @@ export function SettingsScreen() {
             </select>
           </label>
           <ToggleRow
+            className="text-fg-muted"
             label="Kids mode"
             checked={rules.kidsMode}
             onChange={(v) => patchRules({ kidsMode: v })}
@@ -197,47 +202,6 @@ export function SettingsScreen() {
         for offline pass-and-play.
       </p>
       <p className="mt-3 text-xs text-fg-subtle">Wordfire {APP_VERSION}</p>
-    </div>
-  );
-}
-
-function ToggleRow({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  const labelId = useId();
-  return (
-    <div
-      className="flex cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] px-3 py-3 text-sm text-fg"
-      onClick={() => onChange(!checked)}
-    >
-      <span id={labelId}>{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-labelledby={labelId}
-        onClick={(e) => {
-          e.stopPropagation();
-          onChange(!checked);
-        }}
-        className={cn(
-          "relative h-7 w-12 shrink-0 rounded-full border transition-colors",
-          checked ? "border-ember/50 bg-ember/30" : "border-border-strong bg-bg-muted",
-        )}
-      >
-        <span
-          className={cn(
-            "absolute top-0.5 h-5 w-5 rounded-full bg-fg transition-transform",
-            checked ? "left-6" : "left-0.5",
-          )}
-        />
-      </button>
     </div>
   );
 }

@@ -1,11 +1,17 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { AccessibilityShell } from "@/components/accessibility-shell";
 import { AtmosphereShell } from "@/components/atmosphere/atmosphere-shell";
 import { InstallHint } from "@/components/pwa/install-hint";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
+import { RouteAnnouncer } from "@/components/route-announcer";
+import { ErrorScreen, NotFoundScreen } from "@/components/screens/status";
+import { PRE_PAINT_SCRIPT } from "@/lib/pre-paint";
 import { APP_VERSION } from "@/lib/version";
 import { Toaster } from "sonner";
+import displayFont from "@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url";
+import bodyFont from "@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url";
 import appCss from "../styles.css?url";
 
 const SITE_URL = "https://wordfire.jonbailey.xyz";
@@ -14,9 +20,13 @@ const META_DESCRIPTION =
   "Peer-to-peer campfire storytelling. One word at a time. Pass-and-play on one device, or a remote WebRTC circle.";
 
 export const Route = createRootRoute({
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { charSet: "utf-8" },
+      // An unknown address keeps the site metadata but gets its own title and stays out of search.
+      ...(match._notFound
+        ? [{ title: "Page not found · Wordfire" }, { name: "robots", content: "noindex" }]
+        : []),
       {
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover",
@@ -25,8 +35,9 @@ export const Route = createRootRoute({
         name: "description",
         content: META_DESCRIPTION,
       },
-      { title: "Wordfire - Campfire storytelling" },
+      ...(match._notFound ? [] : [{ title: "Wordfire - Campfire storytelling" }]),
       { name: "theme-color", content: "#0c0a09" },
+      { name: "color-scheme", content: "dark" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "mobile-web-app-capable", content: "yes" },
@@ -79,36 +90,52 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "alternate", type: "text/plain", href: `${SITE_URL}/llms.txt`, title: "llms.txt" },
-      { rel: "stylesheet", href: appCss },
+      // The two fonts every screen uses, fetched alongside the stylesheet instead of after it.
       {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;500;600&display=swap",
+        rel: "preload",
+        href: displayFont,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
       },
+      { rel: "preload", href: bodyFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "icon", href: "/icons/icon-192.png", type: "image/png" },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: `/apple-touch-icon.png?v=${APP_VERSION}`, sizes: "180x180" },
       { rel: "apple-touch-icon", href: `/icons/icon-512.png?v=${APP_VERSION}`, sizes: "512x512" },
     ],
   }),
-  component: RootDocument,
+  shellComponent: RootDocument,
+  notFoundComponent: NotFoundScreen,
+  errorComponent: ErrorScreen,
 });
 
-function RootDocument() {
+function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme="night" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_SCRIPT }} />
       </head>
       <body className="min-h-dvh bg-bg text-fg antialiased">
         <a className="skip" href="#main">
           Skip to content
         </a>
+        <noscript>
+          <p className="noscript-note">
+            Wordfire needs JavaScript to run. Turn it on in your browser settings, then reload this
+            page.
+          </p>
+        </noscript>
         <AuthProvider>
           <AccessibilityShell>
             <AtmosphereShell>
               <main id="main" tabIndex={-1}>
-                <Outlet />
+                {children}
               </main>
+              <RouteAnnouncer />
               <InstallHint />
               <RegisterServiceWorker />
             </AtmosphereShell>
@@ -116,12 +143,19 @@ function RootDocument() {
           <Toaster
             theme="dark"
             position="top-center"
+            offset={{ top: "calc(1rem + env(safe-area-inset-top, 0px))" }}
+            mobileOffset={{ top: "calc(0.75rem + env(safe-area-inset-top, 0px))" }}
             toastOptions={{
               className: "!bg-bg-elevated !text-fg !border-border",
             }}
           />
         </AuthProvider>
-        <script defer src="https://hits.jonbailey.xyz/c.js" data-site="wordfire"></script>
+        <script
+          defer
+          src="https://hits.jonbailey.xyz/c.js"
+          data-site="wordfire"
+          data-place="body"
+        ></script>
         <Scripts />
       </body>
     </html>

@@ -392,6 +392,10 @@ export function applyHelloMessage(
     else if (!preferredHost) preferredHost = msg.player.id;
   }
 
+  // Seats are fixed once the fire is lit. A newcomer's own claim to a seat is
+  // ignored until the next story, so every device agrees on whose turn it is.
+  const storyRunning = s.phase === "playing" || s.phase === "finished";
+
   let prev = s.players;
   if (liveIds.has(msg.player.id)) {
     let found = false;
@@ -401,13 +405,11 @@ export function applyHelloMessage(
       return {
         ...p,
         name: msg.player.name,
-        role: msg.player.role ?? p.role,
+        role: storyRunning ? p.role : (msg.player.role ?? p.role),
       };
     });
     if (!found) {
-      const role =
-        msg.player.role ??
-        (s.phase === "playing" || s.phase === "finished" ? "spectator" : "player");
+      const role = storyRunning ? "spectator" : (msg.player.role ?? "player");
       prev = [
         ...prev,
         {

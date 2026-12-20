@@ -4,7 +4,7 @@ on:
     branches: [main]
   pull_request:
 jobs:
-  typecheck:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,3 +17,9 @@ jobs:
       - run: npm --version
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run audit
+      - name: Production build
+        env:
+          NITRO_PRESET: cloudflare_pages
+        run: npm run build

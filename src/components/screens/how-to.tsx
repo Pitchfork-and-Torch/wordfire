@@ -27,9 +27,9 @@ const STEPS = [
 
 export function HowToScreen() {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 py-6 sm:px-6">
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pb-safe-6 pt-safe-6 sm:px-6">
       <header className="mb-8 flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild aria-label="Back">
+        <Button variant="ghost" size="icon" asChild aria-label="Back to home">
           <Link to="/">
             <ArrowLeft className="size-5" />
           </Link>
