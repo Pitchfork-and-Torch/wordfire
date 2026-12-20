@@ -7,6 +7,7 @@ import { InstallHint } from "@/components/pwa/install-hint";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
 import { RouteAnnouncer } from "@/components/route-announcer";
 import { ErrorScreen, NotFoundScreen } from "@/components/screens/status";
+import { PRE_PAINT_SCRIPT } from "@/lib/pre-paint";
 import { APP_VERSION } from "@/lib/version";
 import { Toaster } from "sonner";
 import displayFont from "@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url";
@@ -36,6 +37,7 @@ export const Route = createRootRoute({
       },
       ...(match._notFound ? [] : [{ title: "Wordfire - Campfire storytelling" }]),
       { name: "theme-color", content: "#0c0a09" },
+      { name: "color-scheme", content: "dark" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "mobile-web-app-capable", content: "yes" },
@@ -93,7 +95,8 @@ export const Route = createRootRoute({
       { rel: "preload", href: bodyFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "icon", href: "/icons/icon-192.png", type: "image/png" },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: `/apple-touch-icon.png?v=${APP_VERSION}`, sizes: "180x180" },
       { rel: "apple-touch-icon", href: `/icons/icon-512.png?v=${APP_VERSION}`, sizes: "512x512" },
     ],
@@ -108,6 +111,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html lang="en" data-theme="night" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: PRE_PAINT_SCRIPT }} />
       </head>
       <body className="min-h-dvh bg-bg text-fg antialiased">
         <a className="skip" href="#main">
@@ -133,6 +137,8 @@ function RootDocument({ children }: { children: ReactNode }) {
           <Toaster
             theme="dark"
             position="top-center"
+            offset={{ top: "calc(1rem + env(safe-area-inset-top, 0px))" }}
+            mobileOffset={{ top: "calc(0.75rem + env(safe-area-inset-top, 0px))" }}
             toastOptions={{
               className: "!bg-bg-elevated !text-fg !border-border",
             }}
