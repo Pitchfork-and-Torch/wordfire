@@ -33,9 +33,24 @@ check("android", !isIosInstallTarget("Mozilla/5.0 (Linux; Android 14; Pixel 8)",
 check("empty", !isIosInstallTarget("", "", 0));
 
 const sw = readFileSync(join(root, "public", "sw.js"), "utf8");
-check("shell-cache", sw.includes('const CACHE = "wordfire-shell-v2"'));
+check("shell-cache", sw.includes('const CACHE = "wordfire-shell-v3"'));
 check("precache-touch-icon", sw.includes('"/apple-touch-icon.png"'));
 check("precache-manifest", sw.includes('"/manifest.webmanifest"'));
+for (const page of ["/", "/circle", "/play", "/done", "/archive"]) {
+  check(`precache-page ${page}`, sw.includes(`"${page}"`));
+}
+check("api-never-cached", sw.includes('url.pathname.startsWith("/api/")'));
+
+const manifest = JSON.parse(readFileSync(join(root, "public", "manifest.webmanifest"), "utf8"));
+check("manifest-id", manifest.id === "/");
+check("manifest-start", manifest.start_url === "/" && manifest.scope === "/");
+const purposes = (manifest.icons as { purpose?: string }[]).map((icon) => icon.purpose);
+check("manifest-icon-any", purposes.includes("any"));
+check("manifest-icon-maskable", purposes.includes("maskable"));
+check("manifest-icons-single-purpose", purposes.every((p) => p === "any" || p === "maskable"));
+for (const shortcut of manifest.shortcuts as { url: string }[]) {
+  check(`shortcut-in-shell ${shortcut.url}`, shortcut.url.startsWith("/"));
+}
 
 const hint = readFileSync(join(root, "src", "components", "pwa", "install-hint.tsx"), "utf8");
 check("share-step", hint.includes("Add to Home Screen"));
